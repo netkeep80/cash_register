@@ -1,4 +1,5 @@
-import {parseMinor,norm,TYPE_DOCUMENTS} from './cash-entry.js';
+import {parseMinor,norm} from './cash-entry.js';
+const IMPORT_TYPE_DOCUMENTS=Object.freeze({'Участник':'participants','Поставщик':'suppliers','Покупатель':'buyers','Госструктура':'agencies','Арендатор':'tenants','Фонд':'funds','Прочее':'other'});
 function sourceAmountMinor(value){
  if(typeof value==='number'&&Number.isSafeInteger(value))return parseMinor(String(value));
  if(typeof value==='string')return parseMinor(value);
@@ -43,17 +44,17 @@ function createModel(f){
  const variants=Object.create(null);
  const rows=f.entries.map(row=>{
   const toTypeId=lookup('entityTypes',row.toType),fromTypeId=lookup('entityTypes',row.fromType);
-  const toAlias=TYPE_DOCUMENTS[catalogs.entityTypes.entries[toTypeId].name];
-  const fromAlias=TYPE_DOCUMENTS[catalogs.entityTypes.entries[fromTypeId].name];
+  const toAlias=IMPORT_TYPE_DOCUMENTS[catalogs.entityTypes.entries[toTypeId].name];
+  const fromAlias=IMPORT_TYPE_DOCUMENTS[catalogs.entityTypes.entries[fromTypeId].name];
   if(!toAlias||!fromAlias)throw Error('Unknown entity type in source');
   const typeId=lookup('transactionTypes',row.type);
   const canonical=catalogs.transactionTypes.entries[typeId].name;
   if(row.type!==canonical){variants[row.type]=(variants[row.type]||0)+1;}
   return {excelRow:row.excelRow,n:row.n,date:row.date,toTypeId,toId:lookup(toAlias,row.to),typeId,fromTypeId,fromId:lookup(fromAlias,row.from),amountMinor:sourceAmountMinor(row.amount),note:row.note,dd:row.dd,...(Object.hasOwn(row,'plan')?{plan:row.plan}:{})};
  });
- for(const id of catalogs.entityTypes.order){const entry=catalogs.entityTypes.entries[id];const alias=TYPE_DOCUMENTS[entry.name];if(alias)entry.documentAlias=alias;}
+ for(const id of catalogs.entityTypes.order){const entry=catalogs.entityTypes.entries[id];const alias=IMPORT_TYPE_DOCUMENTS[entry.name];if(alias)entry.documentAlias=alias;}
  const transactions={sourceSheet:'Транзакции',headers:f.headers.slice(0,10),period:f.period,rows,source:{file:f.sourceFile,sha256:f.sourceSha256,excelSheets:f.sheetNames.length,sourceRows:rows.length,caseVariants:{...variants},...(f.sourceObservations?{observations:f.sourceObservations}:{})}};
- return {transactions,catalogs,typeDocuments:TYPE_DOCUMENTS};
+ return {transactions,catalogs,typeDocuments:IMPORT_TYPE_DOCUMENTS};
 }
 
-export {SHEETS,TYPE_DOCUMENTS,createModel,fold,sourceAmountMinor};
+export {SHEETS,IMPORT_TYPE_DOCUMENTS as TYPE_DOCUMENTS,createModel,fold,sourceAmountMinor};
