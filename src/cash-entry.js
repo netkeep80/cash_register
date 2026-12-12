@@ -177,6 +177,7 @@ export async function main(db,mount){
  button:disabled{opacity:.55;cursor:not-allowed}.cash-wrap{width:100%;max-width:none;margin:0;padding:8px 12px}
  .banner{display:flex;align-items:center;justify-content:space-between;gap:15px;background:#f5f9fc;border:1px solid #9bb4c8;padding:10px 13px;border-radius:6px}
  h1{margin:0;font-size:19px}h2{font-size:16px}.meta{color:#587086;font-size:12px}
+ .banner-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.banner-tools button{font-size:12px;padding:4px 8px}
  .tabs{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.tabs button{font-size:12px;padding:6px 8px}
  .sheet{border:1px solid #aac0d2;background:#eef4fa;border-radius:7px;padding:10px;min-height:350px}
  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:7px 0}.controls label{font-size:12px;display:flex;align-items:center;gap:6px}
@@ -196,7 +197,7 @@ export async function main(db,mount){
  .form textarea{width:100%;min-height:68px}.pager{display:flex;justify-content:space-between;gap:7px;flex-wrap:wrap;padding:10px 0}
  .dict-nav{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}.histogram{margin:12px 0 22px;background:#fff;border:1px solid #b3c8d8;padding:12px;border-radius:6px}.histogram h3{margin:0 0 10px;font-size:14px}.histogram svg{width:100%;display:block;overflow:visible}.dict-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.dict-edit{display:inline-flex;gap:4px;align-items:center}.dict-edit button{padding:4px 8px}.form-error{color:#9b1126}.error{color:#a61728}.good{color:#17683b}.view-note{font-size:12px;color:#5e7081;margin:9px 0}
  `;document.head.appendChild(style);
- mount.innerHTML=`<div class="cash-wrap"><div class="banner"><div><h1>Касса <span id="cash-version" class="meta">v__CASH_VERSION__</span></h1><span class="meta">Данные — независимые JSON-документы; отчёты — вычисляемые view</span></div><span class="meta" id="cash-count">Загрузка…</span></div><nav id="cash-tabs" class="tabs"></nav><section id="cash-content" class="sheet"></section><p id="cash-msg" class="meta" role="status"></p></div>`;
+ mount.innerHTML=`<div class="cash-wrap"><div class="banner"><div><h1>Касса <span id="cash-version" class="meta">v__CASH_VERSION__</span></h1><span class="meta">Данные — независимые JSON-документы; отчёты — вычисляемые view</span></div><div class="banner-tools"><span class="meta" id="cash-count">Загрузка…</span><span id="cash-exchange"></span></div></div><nav id="cash-tabs" class="tabs"></nav><section id="cash-content" class="sheet"></section><p id="cash-msg" class="meta" role="status"></p></div>`;
  const $=id=>document.getElementById(id);
  let tx=await db.read('/transactions'),docs={},catalogList=SOURCE_CATALOGS.map(x=>[...x]);const root=await db.read('');for(const [alias] of catalogList)docs[alias]=Object.hasOwn(root,alias)?await db.read('/'+ptr(alias)):null;
  for(const alias of Object.keys(root)){if(alias==='transactions'||docs[alias]||catalogList.some(x=>x[0]===alias))continue;const extra=await db.read('/'+ptr(alias));if(extra&&Array.isArray(extra.order)&&extra.entries&&typeof extra.entries==='object'){docs[alias]=extra;catalogList.push([alias,extra.sourceSheet||alias]);}}
@@ -232,7 +233,7 @@ export async function main(db,mount){
  }
 
  const timeRange=()=>mode==='По периоду'?{fromSerial:from,toSerial:to}:{fromSerial:-Infinity,toSerial:to};
- function renderTabs(){const nav=$('cash-tabs');nav.replaceChildren();for(const name of ['Транзакции',...REPORTS.map(r=>r.tab),'Справочники','Обмен данными'])nav.appendChild(btn(name,()=>{tab=name;dictForm=null;editingId=null;message('');return render();},name===tab?'active':''));}
+ function renderTabs(){const nav=$('cash-tabs');nav.replaceChildren();const button=name=>btn(name,()=>{tab=name;dictForm=null;editingId=null;message('');return render();},name===tab?'active':'');for(const name of ['Транзакции',...REPORTS.map(r=>r.tab),'Справочники'])nav.appendChild(button(name));$('cash-exchange').replaceChildren(button('Обмен данными'));}
  function controlPeriod(host,refresh){const div=el('div',undefined,'controls');div.appendChild(line('Режим',choose(['По периоду','Нарастающий'],mode,x=>{mode=x;refresh();})));
   for(const [name,value,set] of [['С',from,x=>from=x],['По',to,x=>to=x]]){const inp=el('input');inp.type='date';inp.value=dateFromExcel(value);inp.addEventListener('change',()=>{if(!inp.value)return;set(dateToExcel(inp.value));refresh();});div.appendChild(line(name,inp));}
   host.appendChild(div);
