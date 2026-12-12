@@ -1,6 +1,6 @@
 {
   "name": "cash-register",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,6 +13,6 @@
     "build:excel": "node src/build-excel.cjs",
     "build:working": "node src/build-working.cjs",
     "update:local": "node src/update-local.cjs",
-    "test": "node tests/cash-money.test.cjs && node tests/cash-delivery.test.cjs && python3 tests/cash-oracle.py"
+    "test": "node tests/cash-money.test.cjs && node tests/cash-delivery.test.cjs && python3 tests/cash-oracle.py && node tests/cash-register-skill.test.cjs"
   }
 }
