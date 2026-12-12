@@ -39,3 +39,7 @@ npm run build -- dist/cash_register.html
 ## Автономное обновление (U2)
 
 [Обновление рабочей кассы](https://netkeep80.github.io/cash_register/update.html). Скачайте доверенную страницу целиком, откройте локально, выберите сохранённый рабочий HTML, проверьте версии, подтвердите и скачайте новый файл. Исходный файл не перезаписывается. [Порядок и ограничения](docs/U2.md).
+
+## Скилл ведения кассы
+
+[Cash Register Skill](.agents/skills/cash-register/SKILL.md) — сверка сообщений и чеков, подготовка связанных проводок и XLSX. [Проект шаблонов](.agents/skills/cash-register/references/template-design.md) и [синтетические JSON-примеры](.agents/skills/cash-register/references/templates-draft.json) не являются действующим форматом импорта. Задача: [CR-08 / #10](https://github.com/netkeep80/cash_register/issues/10).

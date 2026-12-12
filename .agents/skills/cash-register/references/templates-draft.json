@@ -1,0 +1,251 @@
+{
+  "status": "draft-not-an-import-format",
+  "version": "0.1.0",
+  "stepOrder": "lexicographic",
+  "profiles": {
+    "demo-clearing": {
+      "tractorRate": 1200,
+      "driverRate": 700,
+      "tractorWorkRelation": "Работа 1200 р/ч",
+      "driverWorkRelation": "Работа 700 р/ч",
+      "internalPaymentRelation": "Нал"
+    }
+  },
+  "templates": {
+    "T04": {
+      "title": "Тракторная покупка в счёт прочисток",
+      "parameters": {
+        "participant": {
+          "type": "entity",
+          "entityType": "Участник"
+        },
+        "tractorFund": {
+          "type": "entity",
+          "entityType": "Фонд",
+          "role": "Тракторный"
+        },
+        "clearingFund": {
+          "type": "entity",
+          "entityType": "Фонд",
+          "role": "Прочистки"
+        },
+        "amount": {
+          "type": "positiveInteger"
+        },
+        "materialRelation": {
+          "type": "enum",
+          "allowed": {
+            "Запчасти": true,
+            "Солярка": true
+          }
+        },
+        "date": {
+          "type": "date"
+        }
+      },
+      "precondition": "Подтверждён полный зачёт одинаковой суммы по трём шагам; все три учётных события произошли в одну дату",
+      "steps": {
+        "01": {
+          "source": {
+            "type": "Фонд",
+            "ref": "tractorFund"
+          },
+          "relation": "Нал",
+          "recipient": {
+            "type": "Участник",
+            "ref": "participant"
+          },
+          "amount": {
+            "ref": "amount"
+          },
+          "date": {
+            "ref": "date"
+          }
+        },
+        "02": {
+          "source": {
+            "type": "Участник",
+            "ref": "participant"
+          },
+          "relation": {
+            "ref": "materialRelation"
+          },
+          "recipient": {
+            "type": "Фонд",
+            "ref": "tractorFund"
+          },
+          "amount": {
+            "ref": "amount"
+          },
+          "date": {
+            "ref": "date"
+          }
+        },
+        "03": {
+          "source": {
+            "type": "Участник",
+            "ref": "participant"
+          },
+          "relation": "Нал",
+          "recipient": {
+            "type": "Фонд",
+            "ref": "clearingFund"
+          },
+          "amount": {
+            "ref": "amount"
+          },
+          "date": {
+            "ref": "date"
+          }
+        }
+      }
+    },
+    "T05": {
+      "title": "Прочистка трактором с полным расчётом",
+      "profile": "demo-clearing",
+      "parameters": {
+        "tractorFund": {
+          "type": "entity",
+          "entityType": "Фонд",
+          "role": "Тракторный"
+        },
+        "clearingFund": {
+          "type": "entity",
+          "entityType": "Фонд",
+          "role": "Прочистки"
+        },
+        "driver": {
+          "type": "entity",
+          "entityType": "Участник"
+        },
+        "hours": {
+          "type": "positiveNumber",
+          "description": "Учтённые часы по подтверждению; суммы должны быть целыми"
+        },
+        "workDate": {
+          "type": "date"
+        },
+        "tractorPaymentDate": {
+          "type": "date"
+        },
+        "driverPaymentDate": {
+          "type": "date"
+        },
+        "driverPaymentRelation": {
+          "type": "enum",
+          "allowed": {
+            "Нал": true,
+            "БезНал": true
+          }
+        }
+      },
+      "precondition": "Подтверждены работа и оба расчёта",
+      "steps": {
+        "01": {
+          "source": {
+            "type": "Фонд",
+            "ref": "tractorFund"
+          },
+          "relation": {
+            "ref": "tractorWorkRelation"
+          },
+          "recipient": {
+            "type": "Фонд",
+            "ref": "clearingFund"
+          },
+          "amount": {
+            "mul": {
+              "left": {
+                "ref": "hours"
+              },
+              "right": {
+                "ref": "tractorRate"
+              }
+            }
+          },
+          "date": {
+            "ref": "workDate"
+          }
+        },
+        "02": {
+          "source": {
+            "type": "Участник",
+            "ref": "driver"
+          },
+          "relation": {
+            "ref": "driverWorkRelation"
+          },
+          "recipient": {
+            "type": "Фонд",
+            "ref": "clearingFund"
+          },
+          "amount": {
+            "mul": {
+              "left": {
+                "ref": "hours"
+              },
+              "right": {
+                "ref": "driverRate"
+              }
+            }
+          },
+          "date": {
+            "ref": "workDate"
+          }
+        },
+        "03": {
+          "source": {
+            "type": "Фонд",
+            "ref": "clearingFund"
+          },
+          "relation": {
+            "ref": "internalPaymentRelation"
+          },
+          "recipient": {
+            "type": "Фонд",
+            "ref": "tractorFund"
+          },
+          "amount": {
+            "mul": {
+              "left": {
+                "ref": "hours"
+              },
+              "right": {
+                "ref": "tractorRate"
+              }
+            }
+          },
+          "date": {
+            "ref": "tractorPaymentDate"
+          }
+        },
+        "04": {
+          "source": {
+            "type": "Фонд",
+            "ref": "clearingFund"
+          },
+          "relation": {
+            "ref": "driverPaymentRelation"
+          },
+          "recipient": {
+            "type": "Участник",
+            "ref": "driver"
+          },
+          "amount": {
+            "mul": {
+              "left": {
+                "ref": "hours"
+              },
+              "right": {
+                "ref": "driverRate"
+              }
+            }
+          },
+          "date": {
+            "ref": "driverPaymentDate"
+          }
+        }
+      }
+    }
+  }
+}
