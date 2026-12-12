@@ -1,0 +1,18 @@
+format: repo-guard/requirement-v1
+id: CR-03
+normative: |
+  ### CR-03 — Инженерия требований и поставка проектного скила
+  Вместе с закреплённым RepoGuard поставляется полный неизменённый каталог repo-guard-requirements из того же SHA в .agents/skills. После чистого checkout его состав и байты совпадают с закреплённой поставкой; CI отклоняет несовпадение. AGENTS.md предписывает применение навыка при выявлении, изменении, трассировке, реализации требований и разборе CI. Изменения норм и испытаний обосновываются авторскими решениями, анализом влияния и наблюдаемыми критериями; ослабление ради GREEN запрещено. Обновление скила выполняется совместно с pin RepoGuard штатной sync-skill, без замены посторонних навыков.
+relations:
+  - predicates: [derives_from]
+    target: {kind: requirement, id: CR-02}
+  - predicates: [requires]
+    target: {kind: artifact, path: '.agents/skills/repo-guard-requirements/SKILL.md'}
+  - predicates: [requires]
+    target: {kind: artifact, path: '.agents/skills/repo-guard-requirements/references/examples.md'}
+  - predicates: [documents]
+    target: {kind: artifact, path: 'AGENTS.md'}
+  - predicates: [documents]
+    target: {kind: artifact, path: 'README.md'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: '.github/workflows/repo-guard.yml'}
