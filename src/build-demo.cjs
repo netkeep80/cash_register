@@ -11,7 +11,6 @@ async function main(){
  const {transactions,catalogs}=createModel(approved),S={entry:{type:'application/javascript',export:'main',source:entrySource()},transactions,...catalogs};
  const store=db.newStore(),g=await db.genesis(store,S,{publish:true});db.commit(store,g.stage);
  const check=db.adoptStore(db.snapshot(store));assert.equal((await db.openDatabase(check,g.head)).status,'complete');assert.deepEqual(db.readState(check,g.head),S);
- const html=fs.readFileSync(path.join(project,'dist/html_dbms.html'),'utf8').replace(/<script id="db-store" type="application\/json">[\s\S]*?<\/script>/,()=>'<script id="db-store" type="application/json">'+JSON.stringify(db.snapshot(store))+'</script>');
- fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,html,{flag:'wx'});console.log('CASH DEMO BUILD PASS:',out,'bytes',Buffer.byteLength(html),'rows',transactions.rows.length,'records',db.storeInfo(store).count);
+ const bytes=require('./container.cjs').writeContainer(out,db.snapshot(store));console.log('CASH DEMO BUILD PASS:',out,'bytes',bytes,'rows',transactions.rows.length,'records',db.storeInfo(store).count);
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

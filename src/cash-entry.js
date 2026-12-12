@@ -109,6 +109,64 @@ export function describeTransaction(row,docs){
  const toType=labelById(docs.entityTypes,row.toTypeId),fromType=labelById(docs.entityTypes,row.fromTypeId);
  return {...row,toType,to:labelById(docs[entityAlias(docs,row.toTypeId)],row.toId),type:labelById(docs.transactionTypes,row.typeId),fromType,from:labelById(docs[entityAlias(docs,row.fromTypeId)],row.fromId)};
 }
+
+/** Experimental exchange of current documents. Not a frozen external schema. */
+const cashOwn=(o,k)=>Object.hasOwn(o,k);
+const cashObject=o=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&[Object.prototype,null].includes(Object.getPrototypeOf(o));
+const cashSafeKey=k=>typeof k==='string'&&k.length>0&&!['__proto__','constructor','prototype'].includes(k);
+const cashRequire=(ok,msg)=>{if(!ok)throw Error(msg);};
+const cashEqual=(a,b)=>a===b||(a!==null&&b!==null&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>cashOwn(b,k)&&cashEqual(a[k],b[k])));
+export function validateCashData(data){
+ cashRequire(cashObject(data)&&!cashOwn(data,'entry'),'Ожидаются только данные кассы без entry');
+ const t=data.transactions;
+ cashRequire(cashObject(t)&&Array.isArray(t.rows)&&Array.isArray(t.headers)&&t.headers.length===10&&t.headers.every(x=>typeof x==='string'),'Некорректный журнал');
+ cashRequire(cashObject(t.period)&&Number.isSafeInteger(t.period.fromSerial)&&Number.isSafeInteger(t.period.toSerial)&&t.period.fromSerial<=t.period.toSerial&&Math.abs(t.period.fromSerial)<=100000000&&Math.abs(t.period.toSerial)<=100000000,'Некорректный период');
+ for(const [alias] of SOURCE_CATALOGS)cashRequire(cashOwn(data,alias),'Отсутствует справочник '+alias);
+ for(const [alias,d] of Object.entries(data)){
+  if(alias==='transactions')continue;
+  cashRequire(cashSafeKey(alias)&&cashObject(d)&&cashObject(d.entries)&&Array.isArray(d.order)&&new Set(d.order).size===d.order.length&&Object.keys(d.entries).length===d.order.length,'Некорректный справочник '+alias);
+  const names=new Set();
+  for(const id of d.order){
+   cashRequire(cashSafeKey(id)&&cashOwn(d.entries,id),'Некорректный ID справочника '+alias);
+   const item=d.entries[id];
+   cashRequire(cashObject(item)&&typeof item.name==='string'&&norm(item.name)&&(!cashOwn(item,'id')||item.id===id)&&(!cashOwn(item,'extra')||Array.isArray(item.extra)),'Некорректная запись справочника '+alias);
+   cashRequire(!names.has(norm(item.name)),'Повтор названия в '+alias);names.add(norm(item.name));
+   if(cashOwn(item,'documentAlias'))cashRequire(alias==='entityTypes'&&cashSafeKey(item.documentAlias)&&item.documentAlias!=='transactions'&&cashOwn(data,item.documentAlias),'Некорректная связь справочника');
+  }
+ }
+ validateMoneyRows(t.rows);
+ for(const r of t.rows){
+  cashRequire(cashObject(r)&&Number.isSafeInteger(r.n)&&Number.isSafeInteger(r.date)&&Math.abs(r.date)<=100000000&&['да','нет'].includes(norm(r.dd))&&(r.note===null||typeof r.note==='string'),'Некорректная операция');
+  for(const [f,a] of [['toTypeId','entityTypes'],['fromTypeId','entityTypes'],['typeId','transactionTypes']])cashRequire(cashSafeKey(r[f])&&cashOwn(data[a].entries,r[f]),'Некорректная ссылка '+f);
+  for(const side of ['to','from']){
+   const a=entityAlias(data,r[side+'TypeId']);
+   cashRequire(cashSafeKey(a)&&cashOwn(data,a)&&cashObject(data[a].entries)&&cashSafeKey(r[side+'Id'])&&cashOwn(data[a].entries,r[side+'Id']),'Некорректная ссылка '+side);
+  }
+ }
+ return data;
+}
+export function cashDataFromRoot(root){
+ cashRequire(cashObject(root)&&cashOwn(root,'entry'),'Нет приложения кассы');
+ const {entry,...data}=root;return validateCashData(data);
+}
+export function emptyCashData(period){
+ const data={transactions:{sourceSheet:'Транзакции',headers:['№','Дата','Тип реципиента','Реципиент','Тип транзакции','Тип источника','Источник','Сумма','Примечание','ДД'],period:{...period},rows:[]}};
+ for(const [alias,sourceSheet] of SOURCE_CATALOGS)data[alias]={sourceSheet,alias,entries:{},order:[]};
+ for(const [i,[name,documentAlias]] of Object.entries(TYPE_DOCUMENTS).entries()){
+  const id='et-'+String(i+1).padStart(4,'0');
+  data.entityTypes.entries[id]={id,name,documentAlias};data.entityTypes.order.push(id);
+ }
+ return validateCashData(data);
+}
+export function exportCashData(root){return {format:'cash-data-experiment-1',data:cashDataFromRoot(root)};}
+export function importCashPatch(root,packet){
+ cashRequire(cashObject(packet)&&Object.keys(packet).length===2&&packet.format==='cash-data-experiment-1'&&cashOwn(packet,'data'),'Неизвестный экспериментальный формат');
+ const current=cashDataFromRoot(root),data=validateCashData(packet.data);
+ if(cashEqual(current,data))return [];
+ cashRequire(cashEqual(current,emptyCashData(current.transactions.period)),'Импорт разрешён только в исходную пустую рабочую кассу; существующие данные не заменяются');
+ return [{op:'test',path:'',value:root},...Object.entries(data).map(([k,value])=>({op:cashOwn(current,k)?'replace':'add',path:'/'+ptr(k),value}))];
+}
+
 export async function main(db,mount){
  const style=document.createElement('style');style.textContent=`
  :root{font:14px/1.45 system-ui,Segoe UI,sans-serif;color:#20344b;background:#e3edf6;color-scheme:light}
@@ -174,7 +232,7 @@ export async function main(db,mount){
  }
 
  const timeRange=()=>mode==='По периоду'?{fromSerial:from,toSerial:to}:{fromSerial:-Infinity,toSerial:to};
- function renderTabs(){const nav=$('cash-tabs');nav.replaceChildren();for(const name of ['Транзакции',...REPORTS.map(r=>r.tab),'Справочники'])nav.appendChild(btn(name,()=>{tab=name;dictForm=null;editingId=null;message('');return render();},name===tab?'active':''));}
+ function renderTabs(){const nav=$('cash-tabs');nav.replaceChildren();for(const name of ['Транзакции',...REPORTS.map(r=>r.tab),'Справочники','Обмен данными'])nav.appendChild(btn(name,()=>{tab=name;dictForm=null;editingId=null;message('');return render();},name===tab?'active':''));}
  function controlPeriod(host,refresh){const div=el('div',undefined,'controls');div.appendChild(line('Режим',choose(['По периоду','Нарастающий'],mode,x=>{mode=x;refresh();})));
   for(const [name,value,set] of [['С',from,x=>from=x],['По',to,x=>to=x]]){const inp=el('input');inp.type='date';inp.value=dateFromExcel(value);inp.addEventListener('change',()=>{if(!inp.value)return;set(dateToExcel(inp.value));refresh();});div.appendChild(line(name,inp));}
   host.appendChild(div);
@@ -324,8 +382,41 @@ export async function main(db,mount){
   t.appendChild(body);pane.appendChild(t);host.appendChild(pane);
  }
 
+
+ function renderExchange(host){
+  host.appendChild(el('h2','Импорт / экспорт данных'));
+  host.appendChild(el('p','Экспериментальный JSON текущей модели. Экспорт не содержит программу и физическую историю. Импорт возможен только в исходную пустую рабочую кассу. Сохраните локальную HTML-копию до изменений.'));
+  const actions=el('div',undefined,'controls');
+  actions.appendChild(btn('Экспорт JSON',async()=>{
+   const packet=exportCashData(await db.read(''));
+   await db.exportJson(JSON.stringify(packet),'cash-data.json');
+   message('Данные экспортированы. JSON содержит открытые финансовые данные.');
+  }));
+  const file=el('input');file.type='file';file.accept='.json,application/json';file.id='cash-import-file';
+  actions.appendChild(line('Файл данных',file));host.appendChild(actions);
+  const panel=el('div');host.appendChild(panel);
+  const apply=el('button','Проверить и импортировать','primary');panel.appendChild(apply);
+  bindWriteAction(panel,apply,async()=>{
+   const f=file.files[0];if(!f)throw Error('Выберите JSON-файл');
+   if(f.size>8*1024*1024)throw Error('Файл превышает лимит 8 МиБ');
+   const head=await db.getHead(),packet=parseJson(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer()));
+   const current=await db.read('');
+   if(head!==await db.getHead())throw Error('База изменилась');
+   const ops=importCashPatch(current,packet);
+   if(!ops.length){message('Эти данные уже находятся в кассе. Запись не требуется.');return;}
+   message('Операций к импорту: '+packet.data.transactions.rows.length+'. Подтвердите транзакцию в системной панели.');
+   await db.patch(ops);
+   const fresh=cashDataFromRoot(await db.read(''));
+   tx=fresh.transactions;docs={};catalogList=SOURCE_CATALOGS.map(x=>[...x]);
+   for(const [alias,doc] of Object.entries(fresh)){if(alias==='transactions')continue;docs[alias]=doc;if(!catalogList.some(x=>x[0]===alias))catalogList.push([alias,doc.sourceSheet||alias]);}
+   from=tx.period.fromSerial;to=tx.period.toSerial;search='';showCreate=false;dictForm=null;editingId=null;
+   for(const r of REPORTS)chosen[r.tab]=idByLabel(docs[r.selectorAlias],r.default);
+   await render();message('Данные импортированы. Сохраните новую локальную HTML-копию.');
+  });
+ }
+
  async function render(){validateMoneyRows(tx.rows);renderTabs();$('cash-count').textContent=`${tx.rows.length.toLocaleString('ru-RU')} операций · ${catalogList.length} справочников · 6 views`;
-  const content=$('cash-content');content.replaceChildren();if(tab==='Транзакции')renderTransactions(content);else if(tab==='Справочники')renderDictionaries(content);else renderReport(content,REPORTS.find(r=>r.tab===tab));
+  const content=$('cash-content');content.replaceChildren();if(tab==='Транзакции')renderTransactions(content);else if(tab==='Справочники')renderDictionaries(content);else if(tab==='Обмен данными')renderExchange(content);else renderReport(content,REPORTS.find(r=>r.tab===tab));
  }
  await render();message('Данные восстановлены из JSON-цепочек. Справочные значения связаны по ID.');
 }

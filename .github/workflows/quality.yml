@@ -16,6 +16,7 @@ jobs:
     outputs:
       sha256: ${{ steps.delivery.outputs.sha256 }}
       version: ${{ steps.delivery.outputs.version }}
+      working_sha256: ${{ steps.delivery.outputs.working_sha256 }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -32,6 +33,7 @@ jobs:
         run: node tools/check-version.cjs "$BASE" "$HEAD"
       - run: npm run setup
       - run: npm test && node tests/version.test.cjs
+      - run: node tests/working-exchange.test.cjs
       - name: Reproducible synthetic delivery
         run: |
           mkdir -p "$RUNNER_TEMP/cash-register/site"
@@ -40,6 +42,10 @@ jobs:
           cmp "$RUNNER_TEMP/cash-register/site/index.html" "$RUNNER_TEMP/cash-register/repeat.html"
           rm "$RUNNER_TEMP/cash-register/repeat.html"
           cmp src/synthetic-pages.cjs .deps/html_dbms/examples/cash/synthetic-pages.cjs
+          npm run build:working -- "$RUNNER_TEMP/cash-register/site/working.html"
+          npm run build:working -- "$RUNNER_TEMP/cash-register/working-repeat.html"
+          cmp "$RUNNER_TEMP/cash-register/site/working.html" "$RUNNER_TEMP/cash-register/working-repeat.html"
+          rm "$RUNNER_TEMP/cash-register/working-repeat.html"
       - name: Original native browser regression on new deliverable
         working-directory: .deps/html_dbms
         run: |
@@ -48,6 +54,8 @@ jobs:
       - name: Verify native visible version on tested deliverable
         run: |
           .deps/html_dbms/.venv/bin/python tests/browser-version.py "$RUNNER_TEMP/cash-register/site/index.html" "$(node -p "require('./package.json').version")"
+      - name: Native working cash data exchange
+        run: .deps/html_dbms/.venv/bin/python tests/browser-exchange.py "$RUNNER_TEMP/cash-register/site/index.html" "$RUNNER_TEMP/cash-register/site/working.html"
       - name: Record exact tested bytes and version
         id: delivery
         run: |
@@ -55,7 +63,9 @@ jobs:
           sha=$(sha256sum "$RUNNER_TEMP/cash-register/site/index.html" | cut -d' ' -f1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "sha256=$sha" >> "$GITHUB_OUTPUT"
-          echo "$sha  index.html" > "$RUNNER_TEMP/cash-register/SHA256SUMS"
+          working=$(sha256sum "$RUNNER_TEMP/cash-register/site/working.html" | cut -d' ' -f1)
+          echo "working_sha256=$working" >> "$GITHUB_OUTPUT"
+          printf "%s  index.html\n%s  working.html\n" "$sha" "$working" > "$RUNNER_TEMP/cash-register/SHA256SUMS"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: cash-register
@@ -97,6 +107,7 @@ jobs:
       - name: Verify HTTPS publication bytes
         env:
           EXPECTED_SHA: ${{ needs.native.outputs.sha256 }}
+          WORKING_SHA: ${{ needs.native.outputs.working_sha256 }}
         run: |
           set -eu
           for attempt in $(seq 1 20); do
@@ -105,6 +116,12 @@ jobs:
             sleep 10
           done
           echo "$EXPECTED_SHA  $RUNNER_TEMP/published.html" | sha256sum --check
+          for attempt in $(seq 1 20); do
+            if curl -fsS --max-time 30 https://netkeep80.github.io/cash_register/working.html -o "$RUNNER_TEMP/working.html" &&
+              echo "$WORKING_SHA  $RUNNER_TEMP/working.html" | sha256sum --check --status; then break; fi
+            sleep 10
+          done
+          echo "$WORKING_SHA  $RUNNER_TEMP/working.html" | sha256sum --check
       - run: npm run setup
       - name: Verify live visible version
         env:
