@@ -31,6 +31,9 @@ for (const x of Object.values(T04.steps)) {
   assert.deepEqual(x.amount,{ref:'amount'});
   assert.deepEqual(x.date,{ref:'date'});
 }
+assert.match(T04.precondition, /в одну дату/);
+assert.match(skill, /h × \(rT \+ rP\)/);
+assert.doesNotMatch(skill, /\| Работа (1200|700) р\/ч \|/);
 assert.deepEqual(T04.parameters.materialRelation.allowed,{'Запчасти':true,'Солярка':true});
 assert.deepEqual(structure(T05),[
  ['Фонд','tractorFund',{ref:'tractorWorkRelation'},'Фонд','clearingFund'],
