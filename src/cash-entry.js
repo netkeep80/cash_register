@@ -115,7 +115,7 @@ const cashOwn=(o,k)=>Object.hasOwn(o,k);
 const cashObject=o=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&[Object.prototype,null].includes(Object.getPrototypeOf(o));
 const cashSafeKey=k=>typeof k==='string'&&k.length>0&&!['__proto__','constructor','prototype'].includes(k);
 const cashRequire=(ok,msg)=>{if(!ok)throw Error(msg);};
-const cashEqual=(a,b)=>a===b||(a!==null&&b!==null&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>cashOwn(b,k)&&cashEqual(a[k],b[k])));
+export const cashEqual=(a,b)=>a===b||(a!==null&&b!==null&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>cashOwn(b,k)&&cashEqual(a[k],b[k])));
 export function validateCashData(data){
  cashRequire(cashObject(data)&&!cashOwn(data,'entry'),'Ожидаются только данные кассы без entry');
  const t=data.transactions;
@@ -386,7 +386,7 @@ export async function main(db,mount){
 
  function renderExchange(host){
   host.appendChild(el('h2','Импорт / экспорт данных'));
-  host.appendChild(el('p','Экспериментальный JSON текущей модели. Экспорт не содержит программу и физическую историю. Импорт возможен только в исходную пустую рабочую кассу. Сохраните локальную HTML-копию до изменений.'));
+  host.appendChild(el('p','Экспериментальный JSON текущей модели. Экспорт не содержит программу и физическую историю. Импорт возможен только в исходную пустую рабочую кассу. Сохраните локальную HTML-копию до изменений. Для обновления программы используйте отдельное доверенное приложение update.html из GitHub Pages.'));
   const actions=el('div',undefined,'controls');
   actions.appendChild(btn('Экспорт JSON',async()=>{
    const packet=exportCashData(await db.read(''));
