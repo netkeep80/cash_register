@@ -1,0 +1,10 @@
+format: repo-guard/requirement-v1
+id: CR-00
+normative: |
+  ### CR-00 — Идентификация проекта и лицензия
+  Репозиторий cash_register содержит README с назначением проекта и сохраняет исходную лицензию Unlicense. Смысл лицензии не изменяется.
+relations:
+  - predicates: [documents]
+    target: {kind: artifact, path: 'README.md'}
+  - predicates: [documents]
+    target: {kind: artifact, path: 'LICENSE'}
