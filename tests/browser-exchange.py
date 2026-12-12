@@ -22,6 +22,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
     expect(page.locator('#json-export-preview')).to_be_visible()
     with page.expect_download() as dl:page.locator('#json-export-confirm').click()
     export=Path(tmp)/'cash-data.json';dl.value.save_as(export)
+    expect(frame.locator('#cash-msg')).to_contain_text('Данные экспортированы.')
     packet=json.loads(export.read_text('utf8'));assert len(packet['data']['transactions']['rows'])==720 and 'entry' not in packet['data']
     frame=launch(working)
     expect(frame.locator('#cash-count')).to_contain_text('0 операций')
@@ -31,6 +32,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
     frame.get_by_role('button',name='Проверить и импортировать',exact=True).click()
     expect(page.locator('#tx-preview')).to_be_visible(timeout=20000)
     page.locator('#tx-cancel').click()
+    expect(frame.locator('#cash-msg')).to_contain_text('Отменено')
     expect(frame.locator('#cash-count')).to_contain_text('0 операций')
     expect(page.locator('#head')).to_have_value(before)
     frame.get_by_role('button',name='Проверить и импортировать',exact=True).click()
@@ -43,6 +45,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
     with page.expect_download() as dl:page.locator('#json-export-confirm').click()
     after=Path(tmp)/'after.json';dl.value.save_as(after)
     assert json.loads(after.read_text('utf8'))==packet
+    expect(frame.locator('#cash-msg')).to_contain_text('Данные экспортированы.')
     with page.expect_download() as dl:page.locator('#save').click()
     saved=Path(tmp)/'saved.html';dl.value.save_as(saved)
     frame=launch(saved);expect(frame.locator('#cash-count')).to_contain_text('720 операций')
