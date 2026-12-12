@@ -1,6 +1,6 @@
 {
   "name": "cash-register",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,6 +9,8 @@
   "scripts": {
     "setup": "node tools/setup-platform.cjs",
     "build": "node src/build-pages.cjs",
+    "build:working": "node src/build-working.cjs",
+    "update:local": "node src/update-local.cjs",
     "test": "node tests/cash-money.test.cjs && node tests/cash-delivery.test.cjs && python3 tests/cash-oracle.py"
   }
 }
