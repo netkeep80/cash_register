@@ -1,5 +1,5 @@
 """Independent browser offline file selection, exact history and refusal witness."""
-import hashlib,json,subprocess,sys
+import hashlib,json,subprocess,sys,re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright,expect
@@ -26,6 +26,8 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('#working-file').set_input_files(str(original));expect(p.locator('#summary')).to_contain_text('Текущая версия: '+old);expect(p.locator('#apply')).to_be_enabled()
         p.locator('#cancel').click();expect(p.locator('#status')).to_contain_text('Отменено');expect(p.locator('#save-copy')).to_be_disabled()
         p.locator('#working-file').set_input_files(str(original));expect(p.locator('#apply')).to_be_enabled();p.locator('#apply').click()
+        expect(p.locator('#status')).to_have_text(re.compile(r'^(Обновление проверено:|Отказ:)'),timeout=30000)
+        assert p.locator('#status').text_content().startswith('Обновление проверено:'),p.locator('#status').text_content()
         expect(p.locator('#save-copy')).to_be_enabled(timeout=30000)
         with p.expect_download() as dl:p.locator('#save-copy').click()
         output=tmp/(old+'-new.html');dl.value.save_as(output);node('verify',original,output)

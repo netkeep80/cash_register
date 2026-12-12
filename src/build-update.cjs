@@ -8,11 +8,16 @@ const app=up('src/app.js'),start=app.indexOf('function readStoreFromDocument(raw
 assert.ok(start>=0&&end>start,'Platform inert reader boundary');
 const cash=local('cash-entry.js').replace(/^export /gm,'');
 const engine=local('upgrade-store.js').replace(/^export /gm,'');
+const pattern=/<script id="db-store" type="application\/json">([\s\S]*?)<\/script>/g;
+const rawTemplate=up('dist/html_dbms.html'),stores=[...rawTemplate.matchAll(pattern)];
+assert.equal(stores.length,1,'Expected one canonical platform store');
+assert.deepEqual(JSON.parse(stores[0][1]),{format:'HTML_DBMS/5',head:null,records:{}},'Expected empty platform store');
+const cleanTemplate=rawTemplate.replace(pattern,'<script id="db-store" type="application/json"></script>');
 const code=[
  'const db=(()=>{'+core.slice(0,tail.index)+'\nreturn {'+tail[1]+'};})();',
  'const cash=(()=>{'+cash+'\nreturn {cashDataFromRoot,cashEqual};})();',
  'const HTML_NS="http://www.w3.org/1999/xhtml";\n'+app.slice(start,end),
- 'const policy='+embed(updatePolicy())+';\nconst template='+embed(up('dist/html_dbms.html'))+';',
+ 'const policy='+embed(updatePolicy())+';\nconst template='+embed(cleanTemplate)+';',
  engine,local('update-app.js')
 ].join('\n');
 assert.ok(!/<\/script/i.test(code),'Unsafe script boundary');
