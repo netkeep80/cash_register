@@ -1,0 +1,36 @@
+format: repo-guard/requirement-v1
+id: CR-05-U2
+normative: |
+  ### CR-05-U2 — Автономное пользовательское обновление
+  Из доверенной опубликованной поставки update.html пользователь локально выбирает сохранённую кассу 0.1.0/0.1.1/0.1.2, проверяет версии и число операций, явно подтверждает обновление до 0.1.3 и скачивает новый HTML. Входной HTML и entry не исполняются; используются штатный inert import и ядро закреплённой HTML_DBMS, один общий алгоритм замены entry для CLI и браузера. До записи проверяются полный replay, совместимость данных и точный SHA-256 известного кода; занятый successor, неизвестный или изменённый код, отмена не создают выходного файла. После замены все прежние записи истории и финансовые данные равны исходным, старый и новый head проверяются, исходный файл неизменен. Повтор идентичного обновления — no-op. Нативное offline испытание проверяет три версии, отказ, отмену, точное сохранение истории и повторное открытие с новой видимой версией. Финальный формат, миграции и откат не утверждаются.
+relations:
+  - predicates: [depends_on]
+    target: {kind: requirement, id: CR-05-U0}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/upgrade-store.js'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/update-policy.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/update-local.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/update-app.js'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/build-update.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/cash-entry.js'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'package.json'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: 'tests/working-exchange.test.cjs'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: 'tests/update-fixtures.cjs'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: 'tests/browser-update.py'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: '.github/workflows/quality.yml'}
+  - predicates: [documents]
+    target: {kind: artifact, path: 'docs/U2.md'}
+  - predicates: [documents]
+    target: {kind: artifact, path: 'docs/U0.md'}
+  - predicates: [documents]
+    target: {kind: artifact, path: 'README.md'}

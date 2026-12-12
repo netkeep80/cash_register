@@ -19,7 +19,7 @@ const {syntheticFixture}=require('../src/synthetic-pages.cjs'),{createModel}=req
   const oldEntry={...currentEntry()};
   // Use exact 0.1.0 application from Git, not simulated source.
   const cp=require('node:child_process'),base='81bdac3ff2b3f37fa76a4d92d880764b39292244';
-  for(const [oldVersion,oldCommit] of [['0.1.0',base],['0.1.1','72b75b2d29766ec1c9d3bd658d5097200357466d']]){
+  for(const [oldVersion,oldCommit] of [['0.1.0',base],['0.1.1','72b75b2d29766ec1c9d3bd658d5097200357466d'],['0.1.2','62025fee8bdef2a767998e013511cb15bf393226']]){
   const oldSource=cp.execFileSync('git',['show',oldCommit+':src/cash-entry.js'],{encoding:'utf8'}).replace('__CASH_VERSION__',oldVersion);
   const prefix=currentEntry().source.slice(0,currentEntry().source.indexOf('const ptr='));
   oldEntry.source=prefix+oldSource;
