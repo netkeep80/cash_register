@@ -1,0 +1,37 @@
+name: Cash Register R0 quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - run: npm run setup
+      - run: npm test
+      - name: Exact R0 synthetic delivery
+        run: |
+          mkdir -p "$RUNNER_TEMP/cash-register"
+          npm run build -- "$RUNNER_TEMP/cash-register/cash_register.html"
+          cmp "$RUNNER_TEMP/cash-register/cash_register.html" .deps/html_dbms/dist/html_dbms_cash_demo.html
+          cmp src/cash-entry.js .deps/html_dbms/examples/cash/cash-entry.js
+          cmp src/synthetic-pages.cjs .deps/html_dbms/examples/cash/synthetic-pages.cjs
+          (cd "$RUNNER_TEMP/cash-register" && sha256sum cash_register.html > SHA256SUMS)
+      - name: Original native browser regression on new deliverable
+        working-directory: .deps/html_dbms
+        run: |
+          bash tools/ci-browser.sh
+          HDBMS_CASH_DEMO="$RUNNER_TEMP/cash-register/cash_register.html" .venv/bin/python tests/browser_n3.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cash-register-r0
+          path: ${{ runner.temp }}/cash-register/
+          if-no-files-found: error

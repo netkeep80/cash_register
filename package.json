@@ -1,0 +1,14 @@
+{
+  "name": "cash-register",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "setup": "node tools/setup-platform.cjs",
+    "build": "node src/build-pages.cjs",
+    "test": "node tests/cash-money.test.cjs && node tests/cash-delivery.test.cjs && python3 tests/cash-oracle.py"
+  }
+}

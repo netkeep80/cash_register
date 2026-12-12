@@ -1,0 +1,9 @@
+{
+  "project": "netkeep80/cash_register",
+  "protocol": "https://github.com/netkeep80/anet-memory/blob/main/ARCHITECTURE.md",
+  "memory": {
+    "ref": "refs/heads/anet/memory",
+    "record": ".anet/generation.json"
+  },
+  "start": "Read live GitHub issue #1 and exact PR/CI first. No memory generation initialized yet. When authority ref exists, resolve exact commit, verify selected Library object size and SHA-256, read summary.json. Never use stale generation as current. Publish snapshots by expected-head non-force CAS. No private financial data or secrets in public GitHub."
+}

@@ -1,0 +1,42 @@
+format: repo-guard/requirement-v1
+id: CR-01
+normative: |
+  ### CR-01 — Самостоятельное кассовое приложение
+  Кассовая прикладная логика развивается в cash_register. HTML_DBMS остаётся внешней закреплённой платформой; исходное ядро СУБД не копируется и не изменяется, демонстрационная касса в HTML_DBMS сохраняется. R0 воспроизводит исходную синтетическую поставку побайтово, сохраняет точную денежную арифметику, отчёты, справочники, операции и исходный протокол записи. Реальные исторические финансовые данные не включаются в поставку и репозиторий. Приёмка требует успешных денежных, независимых oracle и нативных браузерных испытаний; до неё релиз не публикуется.
+relations:
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/cash-entry.js'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/import-model.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/entry-source.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/build-demo.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/build-pages.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/synthetic-pages.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/fixture-lock.json'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/platform.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'platform-lock.json'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'tools/setup-platform.cjs'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: 'tests/cash-money.test.cjs'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: 'tests/cash-delivery.test.cjs'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: 'tests/cash-oracle.py'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: 'tests/money_oracle.py'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: 'tests/dump-demo.cjs'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: '.github/workflows/quality.yml'}
+  - predicates: [documents]
+    target: {kind: artifact, path: 'README.md'}
+  - predicates: [documents]
+    target: {kind: artifact, path: 'docs/R0.md'}
