@@ -12,7 +12,7 @@ async function upgradeStore(s){
  assert.equal((await db.openDatabase(s,head)).status,'complete');
  const old=db.readState(s,head),data=cashDataFromRoot(old),entry=currentEntry(),version=versionOf(entry),previous=versionOf(old.entry);
  if(previous===version){assert.deepEqual(old.entry,entry,'Same version but different code');return {changed:false,head};}
- assert.equal(previous,'0.1.0','Only 0.1.0 -> 0.1.1 tested in U0');assert.equal(version,'0.1.1');
+ assert.ok(version==='0.1.2'&&['0.1.0','0.1.1'].includes(previous),'Unsupported U0 update pair');
  const prepared=await db.preparePatch(s,head,[{op:'replace',path:'/entry',value:entry}],{preview:true});
  try{
   const info=db.previewInfo(prepared.stage);assert.equal(info.operations,1);assert.equal(info.entryChanged,true);assert.equal(info.rootReplacement,false);assert.equal(info.occupied,false,'History successor occupied');

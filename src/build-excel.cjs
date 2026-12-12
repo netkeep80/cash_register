@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const version=require('../package.json').version;
+const {entrySource}=require('./entry-source.cjs');
+const source=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+const model=source('import-model.js').replace(/^import .* from '\.\/cash-entry\.js';\n/,'').replace(/^export \{.*\};\s*$/m,'');
+const code=[entrySource(),model,source('xlsx-reader.js'),source('excel-app.js')].join('\n');
+assert.ok(!/<\/script/i.test(code),'Unsafe script boundary');
+const html='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; connect-src \'none\'; form-action \'none\'; base-uri \'none\'"><title>Excel → Cash Register</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;background:#eef4fa;color:#20344b}main{background:white;border:1px solid #aac0d2;border-radius:8px;padding:24px}button,input{font:inherit}button{padding:9px 14px}pre{white-space:pre-wrap;background:#eef4fa;padding:12px}label{display:block;margin:16px 0}small{color:#587086}</style></head><body><main><h1>Excel → Cash Register <small id="excel-version">v'+version+'</small></h1><p>Локальный конвертер XLSX в экспериментальный JSON кассы. Файл не отправляется на сервер.</p><label>Книга Excel <input id="book" type="file" accept=".xlsx"></label><p id="status" role="status"></p><pre id="summary"></pre><label><input id="consent" type="checkbox" disabled> Я проверил источник и принимаю сохранённые результаты формул без пересчёта.</label><button id="download" disabled>Экспортировать JSON</button></main><script type="module">'+code+'</script></body></html>';
+const out=process.argv[2];if(!out)throw Error('Explicit new output required');fs.mkdirSync(path.dirname(path.resolve(out)),{recursive:true});fs.writeFileSync(out,html,{flag:'wx'});

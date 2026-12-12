@@ -1,0 +1,30 @@
+format: repo-guard/requirement-v1
+id: CR-07-E1
+normative: |
+  ### CR-07-E1 — Экспериментальный автономный конвертер Excel
+  В отдельном excel.html пользователь локально выбирает XLSX поддерживаемого профиля, получает диагностику и экспорт текущего экспериментального JSON, импортируемого в пустую кассу. Единый createModel и проверка validateCashData, денежные исходные лексемы без округления, повтор номера допустим, признак План/Факт и примечания вне операций сохраняются без изменения отчётной семантики. Частичная операция, неизвестная структура, отсутствующий кэш формулы, нарушение ссылок/денег и неподдерживаемые возможности отклоняются; кэш не пересчитывается, требуется явное подтверждение пользователя. Нативное offline испытание проверяет точный XLSX→JSON→касса→JSON roundtrip и отказы. Точное тестированное приложение публикуется по CR-04. Окончательный формат не утверждается, реальные книги не публикуются.
+relations:
+  - predicates: [depends_on]
+    target: {kind: requirement, id: CR-06-E0}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/import-model.js'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/import-model.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/cash-entry.js'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/xlsx-reader.js'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/excel-app.js'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'src/build-excel.cjs'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'package.json'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: 'tests/browser-excel.py'}
+  - predicates: [verified_by]
+    target: {kind: artifact, path: '.github/workflows/quality.yml'}
+  - predicates: [documents]
+    target: {kind: artifact, path: 'docs/E1.md'}
+  - predicates: [documents]
+    target: {kind: artifact, path: 'README.md'}
