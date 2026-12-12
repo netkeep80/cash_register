@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright,expect
 demo,working=map(lambda p:Path(p).resolve(strict=True),sys.argv[1:])
+version=json.loads((Path(__file__).resolve().parents[1]/'package.json').read_text())['version']
 with TemporaryDirectory() as tmp,sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
     ctx=browser.new_context(accept_downloads=True)
@@ -14,7 +15,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
         page.wait_for_function("document.getElementById('head').value.length===64")
         page.locator('#launch-entry').click()
         frame=page.frame_locator('#entry-area iframe')
-        expect(frame.locator('#cash-version')).to_have_text('v0.1.1',timeout=20000)
+        expect(frame.locator('#cash-version')).to_have_text('v'+version,timeout=20000)
         return frame
     frame=launch(demo)
     frame.get_by_role('button',name='Обмен данными',exact=True).click()
