@@ -14,6 +14,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
     requests=[];errors=[];ctx.on('request',lambda r:requests.append(r.url));p.on('pageerror',lambda e:errors.append(str(e)))
     def launch():
         p.goto(page_path.as_uri());expect(p.locator('#update-version')).to_have_text('v'+version)
+    p.on('dialog',lambda d:d.accept() if d.message=='Запустить JavaScript приложения в изолированном iframe? Доступ ко всей открытой БД.' else d.dismiss())
     launch()
     invalid=tmp/'invalid.html';invalid.write_text('<html><script>throw Error("must not execute")</script></html>')
     for f,reason in [(invalid,'Отказ:'),(tmp/'modified.html','Исходный код')]:
@@ -30,7 +31,6 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
         output=tmp/(old+'-new.html');dl.value.save_as(output);node('verify',original,output)
         assert hashlib.sha256(original.read_bytes()).hexdigest()==digest
         p.locator('#working-file').set_input_files(str(output));expect(p.locator('#status')).to_contain_text('Касса уже актуальна');expect(p.locator('#apply')).to_be_disabled();expect(p.locator('#save-copy')).to_be_disabled()
-        p.on('dialog',lambda d:d.accept() if d.message=='Запустить JavaScript приложения в изолированном iframe? Доступ ко всей открытой БД.' else d.dismiss())
         p.goto(output.as_uri());p.wait_for_function("document.getElementById('head').value.length===64");p.locator('#launch-entry').click()
         frame=p.frame_locator('#entry-area iframe');expect(frame.locator('#cash-version')).to_have_text('v'+version);expect(frame.locator('#cash-count')).to_contain_text('3 операций')
         launch()
