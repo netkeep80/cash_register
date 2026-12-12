@@ -1,0 +1,14 @@
+format: repo-guard/requirement-v1
+id: CR-02
+normative: |
+  ### CR-02 — Воспроизводимая разработка и контекст
+  Команды установки, сборки и проверок определены в package.json. Внешний checkout, производные HTML и локальные кэши исключаются из Git. RepoGuard 6.3.0 проверяет причинную замкнутость каждого PR и main; обязательные предметные проверки не заменяются статической трассировкой. ANet bootstrap указывает репозиторий, протокол и порядок выбора точной авторитетной генерации; отсутствие поколения не представляется как успешное восстановление.
+relations:
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: 'package.json'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: '.gitignore'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: '.github/workflows/repo-guard.yml'}
+  - predicates: [implemented_by]
+    target: {kind: artifact, path: '.anet/memory.json'}

@@ -1,0 +1,114 @@
+name: Cash Register CI and Pages
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: cash-register-${{ github.event_name == 'push' && 'main' || github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  repo-guard:
+    uses: ./.github/workflows/repo-guard.yml
+  native:
+    runs-on: ubuntu-24.04
+    outputs:
+      sha256: ${{ steps.delivery.outputs.sha256 }}
+      version: ${{ steps.delivery.outputs.version }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Require exactly one version increment
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node tools/check-version.cjs "$BASE" "$HEAD"
+      - run: npm run setup
+      - run: npm test && node tests/version.test.cjs
+      - name: Reproducible synthetic delivery
+        run: |
+          mkdir -p "$RUNNER_TEMP/cash-register/site"
+          npm run build -- "$RUNNER_TEMP/cash-register/site/index.html"
+          npm run build -- "$RUNNER_TEMP/cash-register/repeat.html"
+          cmp "$RUNNER_TEMP/cash-register/site/index.html" "$RUNNER_TEMP/cash-register/repeat.html"
+          rm "$RUNNER_TEMP/cash-register/repeat.html"
+          cmp src/synthetic-pages.cjs .deps/html_dbms/examples/cash/synthetic-pages.cjs
+      - name: Original native browser regression on new deliverable
+        working-directory: .deps/html_dbms
+        run: |
+          bash tools/ci-browser.sh
+          HDBMS_CASH_DEMO="$RUNNER_TEMP/cash-register/site/index.html" .venv/bin/python tests/browser_n3.py
+      - name: Verify native visible version on tested deliverable
+        run: |
+          .deps/html_dbms/.venv/bin/python tests/browser-version.py "$RUNNER_TEMP/cash-register/site/index.html" "$(node -p "require('./package.json').version")"
+      - name: Record exact tested bytes and version
+        id: delivery
+        run: |
+          version=$(node -p "require('./package.json').version")
+          sha=$(sha256sum "$RUNNER_TEMP/cash-register/site/index.html" | cut -d' ' -f1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "$sha  index.html" > "$RUNNER_TEMP/cash-register/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cash-register
+          path: ${{ runner.temp }}/cash-register/
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: ${{ runner.temp }}/cash-register/site
+  deploy:
+    needs: [native, repo-guard]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Require current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Publish tested artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+  verify-live:
+    needs: [native, deploy]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Verify HTTPS publication bytes
+        env:
+          EXPECTED_SHA: ${{ needs.native.outputs.sha256 }}
+        run: |
+          set -eu
+          for attempt in $(seq 1 20); do
+            if curl -fsS --max-time 30 'https://netkeep80.github.io/cash_register/' -o "$RUNNER_TEMP/published.html" &&
+              echo "$EXPECTED_SHA  $RUNNER_TEMP/published.html" | sha256sum --check --status; then break; fi
+            sleep 10
+          done
+          echo "$EXPECTED_SHA  $RUNNER_TEMP/published.html" | sha256sum --check
+      - run: npm run setup
+      - name: Verify live visible version
+        env:
+          VERSION: ${{ needs.native.outputs.version }}
+        run: |
+          (cd .deps/html_dbms && bash tools/ci-browser.sh)
+          .deps/html_dbms/.venv/bin/python tests/browser-version.py https://netkeep80.github.io/cash_register/ "$VERSION"

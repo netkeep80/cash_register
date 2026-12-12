@@ -1,0 +1,44 @@
+name: RepoGuard causal requirements gate
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  repo-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: netkeep80/repo-guard@e6525dc4033f08e7c8b04f2a4695b529f6a0a2eb
+        with:
+          base: ${{ github.event.pull_request.base.sha || github.event.before }}
+          head: ${{ github.event.pull_request.head.sha || github.sha }}
+  skill-delivery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: subject
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: netkeep80/repo-guard
+          ref: e6525dc4033f08e7c8b04f2a4695b529f6a0a2eb
+          path: toolchain
+          persist-credentials: false
+      - name: Verify complete skill from exact evaluator pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin=$(sed -n 's/.*uses: netkeep80\/repo-guard@\([0-9a-f]\{40\}\)$/\1/p' subject/.github/workflows/repo-guard.yml)
+          test "$(git -C toolchain rev-parse HEAD)" = "$pin"
+          skill=.agents/skills/repo-guard-requirements
+          git -C toolchain ls-files -s -- "$skill" > "$RUNNER_TEMP/rg-skill-source"
+          git -C subject ls-files -s -- "$skill" > "$RUNNER_TEMP/rg-skill-consumer"
+          test -s "$RUNNER_TEMP/rg-skill-source"
+          cmp "$RUNNER_TEMP/rg-skill-source" "$RUNNER_TEMP/rg-skill-consumer"
+          diff -r --no-dereference "toolchain/$skill" "subject/$skill"
+          echo "Exact RepoGuard skill delivery PASS"
