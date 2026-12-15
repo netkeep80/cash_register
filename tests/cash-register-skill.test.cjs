@@ -15,7 +15,9 @@ function checkMap(value) {
   Object.values(value).forEach(checkMap);
 }
 checkMap(catalog);
-const {T04,T05} = catalog.templates;
+const {T04} = catalog.templates;
+const T05 = catalog.historicalTemplates.T05_v1;
+const current = catalog.templates.T05;
 function structure(t) {
   return Object.keys(t.steps).sort().map(k => {
     const x=t.steps[k];
@@ -56,3 +58,26 @@ for(const [h,expected] of [[2,[2400,1400,3800]],[3,[3600,2100,5700]]]) {
   assert.deepEqual([a,b,a+b],expected);
 }
 console.log('Cash-register skill draft: structure, directions, date bindings and synthetic arithmetic PASS');
+
+assert.equal(catalog.version, '0.2.0');
+assert.equal(current.revision, 2);
+assert.deepEqual(structure(current), [
+  ['Фонд','clearingFund',{ref:'servicePaymentRelation'},'Фонд','tractorFund'],
+  ['Фонд','tractorFund',{ref:'driverPaymentRelation'},'Участник','driver']
+]);
+assert.deepEqual(current.parameters.servicePaymentRelation.allowed, {'Нал':true,'БезНал':true});
+assert.deepEqual(current.parameters.driverPaymentRelation.allowed, {'Нал':true,'БезНал':true});
+assert.deepEqual(Object.keys(current.steps).sort(), ['01','02']);
+assert.deepEqual(current.steps['01'].date,{ref:'servicePaymentDate'});
+assert.deepEqual(current.steps['02'].date,{ref:'driverPaymentDate'});
+assert.deepEqual(current.steps['01'].amount,{mul:{left:{ref:'hours'},right:{ref:'serviceRate'}}});
+assert.deepEqual(current.steps['02'].amount,{mul:{left:{ref:'hours'},right:{ref:'driverRate'}}});
+const next = catalog.profiles[current.profile];
+for (const [h,expected] of [[1,[2500,1000,1500]],[3,[7500,3000,4500]]]) {
+  const full = h * next.serviceRate, wage = h * next.driverRate;
+  assert.deepEqual([full,wage,full-wage],expected);
+  assert.equal(-full+(full-wage)+wage,0);
+}
+assert.match(skill, /Не создавать прямую выплату трактористу из фонда прочисток/);
+assert.match(skill, /Открытый вопрос #12/);
+console.log('T05 v2 two cash settlements and historical T05 v1 preserved PASS');

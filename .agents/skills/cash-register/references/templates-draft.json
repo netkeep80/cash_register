@@ -1,6 +1,6 @@
 {
   "status": "draft-not-an-import-format",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "stepOrder": "lexicographic",
   "profiles": {
     "demo-clearing": {
@@ -8,6 +8,11 @@
       "driverRate": 700,
       "tractorWorkRelation": "Работа 1200 р/ч",
       "driverWorkRelation": "Работа 700 р/ч",
+      "internalPaymentRelation": "Нал"
+    },
+    "demo-service": {
+      "serviceRate": 2500,
+      "driverRate": 1000,
       "internalPaymentRelation": "Нал"
     }
   },
@@ -101,6 +106,111 @@
       }
     },
     "T05": {
+      "title": "Прочистка: полная оплата тракторному фонду и расчёт с трактористом",
+      "revision": 2,
+      "profile": "demo-service",
+      "parameters": {
+        "tractorFund": {
+          "type": "entity",
+          "entityType": "Фонд",
+          "role": "Тракторный"
+        },
+        "clearingFund": {
+          "type": "entity",
+          "entityType": "Фонд",
+          "role": "Прочистки"
+        },
+        "driver": {
+          "type": "entity",
+          "entityType": "Участник"
+        },
+        "hours": {
+          "type": "positiveNumber",
+          "description": "Учтённые часы по подтверждению; суммы должны быть целыми"
+        },
+        "workDate": {
+          "type": "date"
+        },
+        "servicePaymentDate": {
+          "type": "date"
+        },
+        "driverPaymentDate": {
+          "type": "date"
+        },
+        "driverPaymentRelation": {
+          "type": "enum",
+          "allowed": {
+            "Нал": true,
+            "БезНал": true
+          }
+        },
+        "servicePaymentRelation": {
+          "type": "enum",
+          "allowed": {
+            "Нал": true,
+            "БезНал": true
+          }
+        }
+      },
+      "precondition": "Подтверждены услуга, одинаковые часы и оба денежных расчёта по новой схеме; отдельные неденежные записи не определены этим прототипом",
+      "steps": {
+        "01": {
+          "source": {
+            "type": "Фонд",
+            "ref": "clearingFund"
+          },
+          "relation": {
+            "ref": "servicePaymentRelation"
+          },
+          "recipient": {
+            "type": "Фонд",
+            "ref": "tractorFund"
+          },
+          "amount": {
+            "mul": {
+              "left": {
+                "ref": "hours"
+              },
+              "right": {
+                "ref": "serviceRate"
+              }
+            }
+          },
+          "date": {
+            "ref": "servicePaymentDate"
+          }
+        },
+        "02": {
+          "source": {
+            "type": "Фонд",
+            "ref": "tractorFund"
+          },
+          "relation": {
+            "ref": "driverPaymentRelation"
+          },
+          "recipient": {
+            "type": "Участник",
+            "ref": "driver"
+          },
+          "amount": {
+            "mul": {
+              "left": {
+                "ref": "hours"
+              },
+              "right": {
+                "ref": "driverRate"
+              }
+            }
+          },
+          "date": {
+            "ref": "driverPaymentDate"
+          }
+        }
+      }
+    }
+  },
+  "historicalTemplates": {
+    "T05_v1": {
       "title": "Прочистка трактором с полным расчётом",
       "profile": "demo-clearing",
       "parameters": {
